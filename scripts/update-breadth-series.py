@@ -59,6 +59,15 @@ def closes_for(ticker, rng):
             if c is None:
                 continue
             out.append((datetime.fromtimestamp(t, ET).date().isoformat(), float(c)))
+        # Yahoo sometimes nulls the latest daily close (2026-12-22: null for
+        # nearly all names -> breadth reading collapsed to n=1). Fall back to
+        # meta.regularMarketPrice when it is stamped on a newer date.
+        meta = res.get("meta") or {}
+        rmp, rmt = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+        if rmp and rmt:
+            mdate = datetime.fromtimestamp(rmt, ET).date().isoformat()
+            if not out or mdate > out[-1][0]:
+                out.append((mdate, float(rmp)))
         return out
     except Exception:
         return []
